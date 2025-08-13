@@ -1,0 +1,21 @@
+{
+  "name": "gmail-api",
+  "version": "0.1.0",
+  "type": "commonjs",
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+  },
+  "dependencies": {
+    "@google-cloud/local-auth": "^3.0.1",
+    "google-auth-library": "^10.2.1",
+    "googleapis": "^155.0.1",
+    "prettier": "^3.6.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10",
+    "ts-node": "^10.9.2"
+  },
+  "resolutions": {
+    "google-auth-library": "10.2.1"
+  }
+}
