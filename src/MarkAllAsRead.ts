@@ -14,25 +14,46 @@ async function main() {
 }
 
 async function markAllAsRead(gmail: Gmail) {
-    const messages = await listUnreadEmails(gmail)
-    if (messages.length === 0) {
-        logger.info("No unread emails found.")
-        return false
-    }
-    const ids = messages.map((msg) => msg.id!)
+    let page = ""
+    let count = 0
+    while (count++ < 20) {
+        const taskNumber = count
+        const msgList = await listUnreadEmails(gmail, page)
+        page = msgList.nextPage
+        const ids = msgList.messages.map((msg) => msg.id!)
+        logger.info(
+            `Task ${taskNumber}, Marking ${msgList.messages.length} emails as read, Messages: ${ids}`,
+        )
 
-    logger.info(`Marking ${messages.length} emails as read`)
-    logger.info(`Messages: ${ids}`)
-    await markAsReadBatch(gmail, ids)
+        if (msgList.messages.length == 0) {
+            logger.info("No unread emails found.")
+            break
+        }
+
+        new Promise(async () => {
+            await markAsReadBatch(gmail, ids)
+            logger.info(`Task ${taskNumber} Done`)
+        }).catch(console.error)
+    }
 }
 
-async function listUnreadEmails(gmail: Gmail) {
+async function listUnreadEmails(
+    gmail: Gmail,
+    page: string,
+): Promise<{
+    nextPage: string
+    messages: gmail_v1.Schema$Message[]
+}> {
     const res = await gmail.users.messages.list({
         userId: "me",
         q: "label:UNREAD",
         maxResults: MAX_RESULT,
+        pageToken: page,
     })
-    return res.data.messages ?? []
+    return {
+        nextPage: res.data.nextPageToken ?? "",
+        messages: res.data.messages ?? [],
+    }
 }
 
 async function markAsRead(gmail: Gmail, id: string) {
