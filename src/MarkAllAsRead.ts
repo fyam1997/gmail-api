@@ -3,6 +3,8 @@ import logger from "./logger"
 import { authorize } from "./Authorize"
 import Gmail = gmail_v1.Gmail
 
+const MAX_RESULT = 500
+
 async function main() {
     const client = await authorize(
         "https://www.googleapis.com/auth/gmail.modify",
@@ -17,21 +19,18 @@ async function markAllAsRead(gmail: Gmail) {
         logger.info("No unread emails found.")
         return false
     }
+    const ids = messages.map((msg) => msg.id!)
 
     logger.info(`Marking ${messages.length} emails as read`)
-    logger.info(`Messages: ${messages.map((msg) => msg.id)}`)
-    for (const message of messages) {
-        const name = await getDisplay(gmail, message.id!)
-        await markAsRead(gmail, message.id!)
-        logger.info(`Done ${name}`)
-    }
+    logger.info(`Messages: ${ids}`)
+    await markAsReadBatch(gmail, ids)
 }
 
 async function listUnreadEmails(gmail: Gmail) {
     const res = await gmail.users.messages.list({
         userId: "me",
         q: "label:UNREAD",
-        maxResults: 100,
+        maxResults: MAX_RESULT,
     })
     return res.data.messages ?? []
 }
@@ -41,6 +40,16 @@ async function markAsRead(gmail: Gmail, id: string) {
         userId: "me",
         id: id,
         requestBody: {
+            removeLabelIds: ["UNREAD"],
+        },
+    })
+}
+
+async function markAsReadBatch(gmail: Gmail, ids: string[]) {
+    await gmail.users.messages.batchModify({
+        userId: "me",
+        requestBody: {
+            ids,
             removeLabelIds: ["UNREAD"],
         },
     })
